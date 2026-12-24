@@ -14,6 +14,7 @@ export function ledger(path,identity) {
   }
   pin('bot',identity.bot)
   pin('mint',identity.mint)
+  pin('dev',identity.dev)
   const parse=x=>x?JSON.parse(x.body):null
   let history
   const historyRows=()=>history??=db.prepare(`SELECT round,
@@ -32,7 +33,7 @@ export function ledger(path,identity) {
     total:()=>db.prepare("SELECT COALESCE(SUM(json_extract(body,'$.amount')),0) AS total FROM draws WHERE phase='paid'").get().total,
     close:()=>db.close()}
 }
-export function createEngine({db,rpc,bot,mint,live,rules,clock=Date.now}){
+export function createEngine({db,rpc,bot,mint,dev,live,rules,clock=Date.now}){
   let cache=null, verified=false, lastSuccess=0, available=0, lastSnapshot=null, health='starting'
   let nextRun=(Math.floor(clock()/INTERVAL)+1)*INTERVAL
   let running=false, lastRefresh=-Infinity
@@ -42,6 +43,7 @@ export function createEngine({db,rpc,bot,mint,live,rules,clock=Date.now}){
     const status=health==='error'||health==='review'?health:!mint?'prelaunch':!live?'paused':stale?'error':health
     const snapshot=lastSnapshot??r
     return cache={...initialState(),bot,mint,rules,mainnet:verified&&!stale,prize:available,updated:clock(),
+      creator:verified&&!stale&&health!=='error' ? lastSnapshot?.verifiedDev??null : null,
       snapshot:snapshot?.snapshotSlot??null,eligible:snapshot?.accounts.length??null,
       next:status==='active'?nextRun:null,status,
       draw:r && !['paid','empty','unfunded'].includes(r.phase)?{round:r.round,phase:r.phase,snapshotSlot:r.snapshotSlot,target:r.target}:null,
@@ -120,7 +122,7 @@ export function createEngine({db,rpc,bot,mint,live,rules,clock=Date.now}){
         lastRefresh=now
         verified=false
         await rpc.mainnet()
-        if(mint && (!lastSnapshot||!live)) lastSnapshot=await rpc.snapshot(live)
+        if(mint && (!lastSnapshot||!live)) lastSnapshot=await rpc.snapshot(live||!!(dev&&bot))
         if(bot){
           const balance=await rpc.balance()
           available=pot(balance)

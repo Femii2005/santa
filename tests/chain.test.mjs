@@ -4,7 +4,7 @@ import {createRequire} from 'node:module'
 import {Keypair,PublicKey,SystemInstruction,Transaction} from '@solana/web3.js'
 import {TOKEN_2022_PROGRAM_ID} from '@solana/spl-token'
 import {chain,configuredChain} from '../src/chain.mjs'
-import {MAINNET,CREATOR,RESERVE} from '../src/config.mjs'
+import {MAINNET,RESERVE} from '../src/config.mjs'
 const {PUMP_SDK,PUMP_FEE_PROGRAM_ID,PUMP_PROGRAM_ID,feeSharingConfigPda}=createRequire(import.meta.url)('@pump-fun/pump-sdk')
 test('Helius key only goes to the mainnet header, with redirects disabled', async()=>{
  const original=global.fetch
@@ -29,8 +29,9 @@ test('SDK decodes a Token-2022 holder snapshot, checks Pump distribution and sim
  const original=global.fetch
  const bot=Keypair.generate(),mint=Keypair.generate().publicKey,winner=Keypair.generate().publicKey
  const sharing=feeSharingConfigPda(mint)
- const cfg={bump:1,version:1,status:{active:{}},mint,admin:bot.publicKey,adminRevoked:false,
-   shareholders:[{address:bot.publicKey,shareBps:8000},{address:new PublicKey(CREATOR),shareBps:2000}]}
+ const dev=Keypair.generate().publicKey
+ const cfg={bump:1,version:1,status:{active:{}},mint,admin:dev,adminRevoked:false,
+   shareholders:[{address:bot.publicKey,shareBps:8000},{address:dev,shareBps:2000}]}
  const curve=Buffer.alloc(200)
  Buffer.from([23,183,248,55,96,216,172,96]).copy(curve);sharing.toBuffer().copy(curve,49)
  const mintData=Buffer.alloc(82)
@@ -73,14 +74,19 @@ test('SDK decodes a Token-2022 holder snapshot, checks Pump distribution and sim
    assert(Object.hasOwn(replies,method),'Unexpected RPC method '+method)
    return Response.json({jsonrpc:'2.0',id,result:await replies[method](params)})
   }
-  const c=chain('https://example.invalid',mint.toBase58(),bot)
+  const unconfigured=chain('https://example.invalid',mint.toBase58(),bot)
+  await assert.rejects(unconfigured.claim(),/EXPECTED_DEV/)
+  await assert.rejects(unconfigured.payout(winner.toBase58(),3000000),/EXPECTED_DEV/)
+  assert.equal((await unconfigured.snapshot(false)).verifiedDev,null)
+  const c=configuredChain({HELIUS_API_KEY:'fake',EXPECTED_DEV:dev.toBase58()},mint.toBase58(),bot)
   const snap=await c.snapshot()
+  assert.equal(snap.verifiedDev,dev.toBase58())
   assert.deepEqual(snap.accounts,[winner.toBase58()])
   const claim=await c.claim()
   const dist=Transaction.from(Buffer.from(claim.wire,'base64'))
   assert(dist.verifySignatures());assert.equal(claim.kind,'claim')
   assert(dist.instructions.at(-1).programId.equals(PUMP_PROGRAM_ID))
-  assert.deepEqual(dist.instructions.at(-1).keys.slice(-2).map(k=>k.pubkey.toBase58()),[bot.publicKey.toBase58(),CREATOR])
+  assert.deepEqual(dist.instructions.at(-1).keys.slice(-2).map(k=>k.pubkey.toBase58()),[bot.publicKey.toBase58(),dev.toBase58()])
   const pending=await c.payout(snap.accounts[0],3000000)
   const tx=Transaction.from(Buffer.from(pending.wire,'base64'))
   assert.equal(tx.instructions.length,1);assert(tx.verifySignatures())
@@ -88,8 +94,10 @@ test('SDK decodes a Token-2022 holder snapshot, checks Pump distribution and sim
   assert(data.toPubkey.equals(winner));assert.equal(data.lamports,3000000n)
   cfg.status={paused:{}}
   await assert.rejects(c.inspect(),/paused/)
-  cfg.status={active:{}};cfg.shareholders[1].address=winner
+  cfg.status={active:{}};cfg.shareholders[1].address=winner;cfg.admin=winner
   await assert.rejects(c.inspect(),/share mismatch/)
+  await assert.rejects(c.claim(),/share mismatch/)
+  await assert.rejects(c.payout(winner.toBase58(),3000000),/share mismatch/)
   assert.equal(simulated,2)
  }finally{global.fetch=original}
 })

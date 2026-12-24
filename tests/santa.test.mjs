@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Keypair,PublicKey} from '@solana/web3.js'
-import {MIN_PRIZE,RESERVE,CREATOR,INTERVAL} from '../src/config.mjs'
+import {MIN_PRIZE,RESERVE,INTERVAL,initialState} from '../src/config.mjs'
 import {checkShares,choose,holders,pot,wallet} from '../src/core.mjs'
 import {createEngine,ledger} from '../src/engine.mjs'
 import {handler} from '../src/api.mjs'
@@ -34,11 +34,33 @@ test('winner gets full bot balance less reserve, no second 20% split',()=>{
  assert.equal(pot(RESERVE+800000000),800000000)
  assert.throws(()=>pot(-1))
 })
-test('requires the exact two Pump.fun recipients',()=>{
- const shareholders=[{address:bot,shareBps:8000},{address:new PublicKey(CREATOR),shareBps:2000}]
- const check=()=>checkShares({mint,shareholders,status:{active:{}}},id.mint,id.bot)
- check();shareholders[0].shareBps=9000;assert.throws(check)
- shareholders[0].shareBps=8000;shareholders[1].address=two;assert.throws(check)
+test('only the pinned dev and bot can receive the Pump.fun split in either order',()=>{
+ const shareholders=[{address:bot,shareBps:8000},{address:who,shareBps:2000}]
+ const check=dev=>checkShares({mint,shareholders,status:{active:{}}},id.mint,id.bot,dev)
+ const dev=who.toBase58()
+ check(dev)
+ shareholders.reverse();check(dev)
+ for(const invalid of [null,undefined,'',id.bot,id.mint,PublicKey.default.toBase58(),two.toBase58()]){
+   assert.throws(()=>check(invalid))
+ }
+ shareholders.push({address:two,shareBps:0});assert.throws(()=>check(dev))
+ shareholders.pop();shareholders[0].shareBps=1000;shareholders[1].shareBps=9000
+ assert.throws(()=>check(dev))
+ shareholders[0].shareBps=2000;shareholders[1].shareBps=8000
+ shareholders[0].address=bot;assert.throws(()=>check(dev))
+})
+test('the site only shows a dev address after the paused bot verifies the split',async()=>{
+ assert.equal(initialState().creator,null)
+ const r=rig(),dev=who.toBase58()
+ const e=createEngine({...id,dev,db:r.db,rpc:r.rpc,live:false})
+ assert.equal(e.state().creator,null)
+ let verified=false
+ r.rpc.snapshot=async check=>{verified=check;return {accounts:[],snapshotSlot:100,verifiedDev:check?dev:null}}
+ await e.tick()
+ assert.equal(verified,true)
+ assert.equal(e.state().creator,dev)
+ assert.equal(r.db.latest(),null)
+ r.db.close()
 })
 test('wallet derivation stable across restarts',()=>{
  const seed='a'.repeat(64)

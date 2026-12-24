@@ -1,6 +1,6 @@
 import {createHash, hkdfSync} from 'node:crypto'
 import {Keypair, PublicKey} from '@solana/web3.js'
-import {MINIMUM, RESERVE, MIN_PRIZE, CREATOR} from './config.mjs'
+import {MINIMUM, RESERVE, MIN_PRIZE} from './config.mjs'
 import assert from 'node:assert/strict'
 export const digest = str => createHash('sha256').update(str).digest('hex')
 export function wallet(secret) {
@@ -8,10 +8,13 @@ export function wallet(secret) {
   assert(secret.length >= 32 && secret.trim()===secret,'Invalid wallet secret')
   return Keypair.fromSeed(new Uint8Array(hkdfSync('sha256',Buffer.from(secret,'utf8'),'santa:mainnet:v1','pump-fun-payout',32)))
 }
-export function checkShares(config, mint, bot) {
+export function checkShares(config, mint, bot, dev) {
+  assert(typeof dev==='string' && dev && dev!==bot && dev!==mint,'Set EXPECTED_DEV to the separate coin dev wallet')
+  const address=new PublicKey(dev)
+  assert(!address.equals(PublicKey.default) && PublicKey.isOnCurve(address.toBytes()),'Invalid dev wallet')
   assert(config.status?.active!=null,'Pump.fun fee sharing is paused')
-  assert(bot !== CREATOR && config.mint.toBase58()===mint && config.shareholders.length===2, 'Unexpected fee recipients')
-  const expected = new Map([[bot,8000],[CREATOR,2000]])
+  assert(config.mint.toBase58()===mint && config.shareholders.length===2, 'Unexpected fee recipients')
+  const expected = new Map([[bot,8000],[dev,2000]])
   for(const {address,shareBps} of config.shareholders){
     assert.equal(expected.get(address.toBase58()),shareBps,'Pump.fun share mismatch')
     expected.delete(address.toBase58())

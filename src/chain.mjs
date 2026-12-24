@@ -1,7 +1,7 @@
 import {Connection, PublicKey, Transaction, VersionedTransaction, SystemProgram} from '@solana/web3.js'
 import {TOKEN_PROGRAM_ID,TOKEN_2022_PROGRAM_ID,NATIVE_MINT,unpackMint} from '@solana/spl-token'
 import {createRequire} from 'node:module'
-import {MAINNET,CREATOR,PUBLIC_RPC} from './config.mjs'
+import {MAINNET,PUBLIC_RPC} from './config.mjs'
 import {holders,checkShares,pot} from './core.mjs'
 import bs58 from 'bs58'
 import assert from 'node:assert/strict'
@@ -13,11 +13,11 @@ export function configuredChain(env,mint,signer){
   if(key){
     assert(!env.SOLANA_RPC_URL,'Configure only one of HELIUS_API_KEY and SOLANA_RPC_URL')
     assert(/^[A-Za-z0-9._-]+$/.test(key),'HELIUS_API_KEY should contain only the key')
-    return chain(HELIUS_MAINNET,mint,signer,key)
+    return chain(HELIUS_MAINNET,mint,signer,key,env.EXPECTED_DEV)
   }
-  return chain(env.SOLANA_RPC_URL||PUBLIC_RPC,mint,signer)
+  return chain(env.SOLANA_RPC_URL||PUBLIC_RPC,mint,signer,undefined,env.EXPECTED_DEV)
 }
-export function chain(endpoint,mintString,signer,heliusKey){
+export function chain(endpoint,mintString,signer,heliusKey,dev){
   if(heliusKey)assert(endpoint===HELIUS_MAINNET,'Helius keys must only be sent to Helius mainnet')
   if(new URL(endpoint).protocol!=='https:') throw Error('HTTPS RPC required')
   const rpc=new Connection(endpoint,{commitment:'finalized',disableRetryOnRateLimit:true,
@@ -38,12 +38,12 @@ export function chain(endpoint,mintString,signer,heliusKey){
     assert(!curve.quoteMint || curve.quoteMint.equals(PublicKey.default) || curve.quoteMint.equals(NATIVE_MINT),'SOL quote required')
     if(requireShares){
       assert(payer && shareInfo?.owner.equals(PUMP_FEE_PROGRAM_ID) && curve.creator.equals(configKey),'Pump sharing not active')
-      checkShares(PUMP_SDK.decodeSharingConfig(shareInfo),mintString,payer.toBase58())
+      checkShares(PUMP_SDK.decodeSharingConfig(shareInfo),mintString,payer.toBase58(),dev)
     }
-    return {program:info.owner,decoded,slot:context.slot}
+    return {program:info.owner,decoded,slot:context.slot,verifiedDev:requireShares?dev:null}
   }
   async function snapshot(requireShares=true){
-    const {program,decoded,slot}=await inspect(requireShares)
+    const {program,decoded,slot,verifiedDev}=await inspect(requireShares)
     const token22=program.equals(TOKEN_2022_PROGRAM_ID)
     const filters=[{memcmp:{offset:0,bytes:mintString}}]
     if(!token22) filters.push({dataSize:165})
@@ -51,7 +51,7 @@ export function chain(endpoint,mintString,signer,heliusKey){
     const accounts=holders(value,mint,decoded.supply,decoded.decimals,token22)
     const t=await rpc.getBlockTime(context.slot)
     assert(t && Math.abs(Date.now()-t*1000)<90000,'Stale RPC snapshot')
-    return {accounts,snapshotSlot:context.slot,decimals:decoded.decimals}
+    return {accounts,snapshotSlot:context.slot,decimals:decoded.decimals,verifiedDev}
   }
   async function balance(){return payer?await rpc.getBalance(payer,'finalized'):0}
   async function drawBlock(target){
@@ -63,14 +63,14 @@ export function chain(endpoint,mintString,signer,heliusKey){
     return block?{slot,blockhash:block.blockhash}:null
   }
   async function claim(){
-    await inspect()
+    const {verifiedDev}=await inspect()
     const fees=await sdk.getMinimumDistributableFee(mint,payer)
     if(!fees.canDistribute) return null
     const {instructions}=await sdk.buildDistributeCreatorFeesInstructions(mint,{payer})
     assert(instructions.length && instructions.every(i=>[PUMP_PROGRAM_ID,PUMP_AMM_PROGRAM_ID].some(a=>a.equals(i.programId))))
     const last=instructions.at(-1)
     assert(last.programId.equals(PUMP_PROGRAM_ID) && last.data.equals(Buffer.from([165,114,103,0,121,206,247,81])))
-    assert.deepEqual(last.keys.slice(-2).map(k=>k.pubkey.toBase58()).sort(),[payer.toBase58(),CREATOR].sort())
+    assert.deepEqual(last.keys.slice(-2).map(k=>k.pubkey.toBase58()).sort(),[payer.toBase58(),verifiedDev].sort())
     return await prepare(instructions,'claim')
   }
   async function payout(winner,amount){
@@ -104,5 +104,5 @@ export function chain(endpoint,mintString,signer,heliusKey){
     return 'waiting'
   }
   return {mainnet,inspect,balance,snapshot,claim,payout,drawBlock,sendOrCheck,tip:()=>rpc.getSlot('processed'),
-    creator:()=>rpc.getAccountInfo(new PublicKey(CREATOR)),rent:()=>rpc.getMinimumBalanceForRentExemption(0)}
+    rent:()=>rpc.getMinimumBalanceForRentExemption(0)}
 }

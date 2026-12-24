@@ -91,14 +91,14 @@ $('#how').onclick=()=>{
  open('How it works')
  item('Hold 100,000 $SANTA','Every five minutes, Santa checks the total across token accounts owned by each wallet. Each qualifying wallet gets one entry automatically. No sign-up or wallet connection is needed.')
  item('One wallet wins','A future finalized Solana block determines the winner from the recorded list. The draw uses the balances at the snapshot. Holding more tokens gives the same wallet one entry.')
- item('SOL arrives directly','Pump.fun sends 80% of creator fees to the prize wallet and 20% to the creator. Santa sends the available prize balance to the winner. No claim link or payment is needed.')
+ item('SOL arrives directly','Pump.fun splits creator fees between the prize wallet (80%) and the wallet that launched $SANTA (20%). Santa sends the available prize balance to the winner. No claim link or payment is needed.')
  element('p','If no wallet qualifies or the pool is too small, funds roll over. Tokens can lose value and prizes are never guaranteed.',body)
  if(state?.rules?.startsWith('https://'))link('Official rules',state.rules,body)
 }
 $('#details').onclick=()=>{
  open('Draw details')
  item('Network',state?.mainnet?'Solana mainnet verified':'Solana mainnet · connection pending')
- for(const [t,key] of [['Token mint','mint'],['Prize wallet · 80%','bot'],['Creator wallet · 20%','creator']]){
+ for(const [t,key] of [['Token mint','mint'],['Prize wallet · 80%','bot'],['Dev wallet · 20%','creator']]){
    element('h3',t,body)
    const addr=state?.[key]
    if(addr)link(addr,'https://solscan.io/account/'+addr,body);else element('p','Pending setup',body)
