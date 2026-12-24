@@ -36,7 +36,7 @@ test('winner gets full bot balance less reserve, no second 20% split',()=>{
 })
 test('requires the exact two Pump.fun recipients',()=>{
  const shareholders=[{address:bot,shareBps:8000},{address:new PublicKey(CREATOR),shareBps:2000}]
- const check=()=>checkShares({mint,shareholders},id.mint,id.bot)
+ const check=()=>checkShares({mint,shareholders,status:{active:{}}},id.mint,id.bot)
  check();shareholders[0].shareBps=9000;assert.throws(check)
  shareholders[0].shareBps=8000;shareholders[1].address=two;assert.throws(check)
 })

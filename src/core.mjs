@@ -9,6 +9,7 @@ export function wallet(secret) {
   return Keypair.fromSeed(new Uint8Array(hkdfSync('sha256',Buffer.from(secret,'utf8'),'santa:mainnet:v1','pump-fun-payout',32)))
 }
 export function checkShares(config, mint, bot) {
+  assert(config.status?.active!=null,'Pump.fun fee sharing is paused')
   assert(bot !== CREATOR && config.mint.toBase58()===mint && config.shareholders.length===2, 'Unexpected fee recipients')
   const expected = new Map([[bot,8000],[CREATOR,2000]])
   for(const {address,shareBps} of config.shareholders){

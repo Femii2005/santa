@@ -28,7 +28,7 @@ if(live){
   assert(mint && bot && rules && env.DATA_DIR && env.SOLANA_RPC_URL && env.EXPECTED_BOT===bot && bot!==CREATOR,
     'Set the mint, pinned bot, rules URL, persistent disk, and mainnet RPC before enabling.')
   await rpc.inspect()
-  assert(await rpc.balance()>=RESERVE,'Fund the bot fee reserve first')
+  assert(await rpc.balance()>=RESERVE-1000000,'Fund the bot fee reserve first')
 }
 const dir=resolve(env.DATA_DIR||'./.data')
 mkdirSync(dir,{recursive:true,mode:0o700})

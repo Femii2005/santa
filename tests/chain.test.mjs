@@ -1,0 +1,60 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {createRequire} from 'node:module'
+import {Keypair,PublicKey,SystemInstruction,Transaction} from '@solana/web3.js'
+import {TOKEN_2022_PROGRAM_ID} from '@solana/spl-token'
+import {chain} from '../src/chain.mjs'
+import {MAINNET,CREATOR,RESERVE} from '../src/config.mjs'
+const {PUMP_SDK,PUMP_FEE_PROGRAM_ID,PUMP_PROGRAM_ID,feeSharingConfigPda}=createRequire(import.meta.url)('@pump-fun/pump-sdk')
+test('SDK decodes a Token-2022 holder snapshot, checks Pump sharing, simulates one exact transfer without broadcasting',async()=>{
+ const original=global.fetch
+ const bot=Keypair.generate(),mint=Keypair.generate().publicKey,winner=Keypair.generate().publicKey
+ const sharing=feeSharingConfigPda(mint)
+ const cfg={bump:1,version:1,status:{active:{}},mint,admin:bot.publicKey,adminRevoked:false,
+   shareholders:[{address:bot.publicKey,shareBps:8000},{address:new PublicKey(CREATOR),shareBps:2000}]}
+ const curve=Buffer.alloc(200)
+ Buffer.from([23,183,248,55,96,216,172,96]).copy(curve);sharing.toBuffer().copy(curve,49)
+ const mintData=Buffer.alloc(82)
+ mintData.writeBigUInt64LE(100000000000n,36);mintData[44]=6;mintData[45]=1
+ const token=Buffer.alloc(166)
+ mint.toBuffer().copy(token);winner.toBuffer().copy(token,32);token.writeBigUInt64LE(100000000000n,64)
+ token[108]=1;token[165]=2
+ const account=(data,owner)=>({executable:false,owner:owner.toBase58(),lamports:10000000,data:[data.toString('base64'),'base64'],rentEpoch:0})
+ const context={slot:1234}, response=value=>({context,value})
+ let simulated=0
+ const replies={
+  getGenesisHash:()=>MAINNET,
+  getMultipleAccounts:async()=>response([
+   account(mintData,TOKEN_2022_PROGRAM_ID),account(curve,PUMP_PROGRAM_ID),
+   account(await PUMP_SDK.offlinePumpFeeProgram.coder.accounts.encode('sharingConfig',cfg),PUMP_FEE_PROGRAM_ID)]),
+  getProgramAccounts:()=>response([{account:account(token,TOKEN_2022_PROGRAM_ID),pubkey:Keypair.generate().publicKey.toBase58()}]),
+  getBlockTime:()=>Math.floor(Date.now()/1000),
+  getBalance:()=>response(RESERVE+3000000),
+  getLatestBlockhash:()=>response({blockhash:Keypair.generate().publicKey.toBase58(),lastValidBlockHeight:5555}),
+  getFeeForMessage:()=>response(5000),
+  simulateTransaction:params=>{
+    assert(params[1].sigVerify);simulated++
+    return response({err:null,logs:[]})
+  }
+ }
+ try{
+  global.fetch=async(_,opts)=>{
+   const {id,method,params}=JSON.parse(opts.body)
+   assert(Object.hasOwn(replies,method),'Unexpected RPC method '+method)
+   return Response.json({jsonrpc:'2.0',id,result:await replies[method](params)})
+  }
+  const c=chain('https://example.invalid',mint.toBase58(),bot)
+  const snap=await c.snapshot()
+  assert.deepEqual(snap.accounts,[winner.toBase58()])
+  const pending=await c.payout(snap.accounts[0],3000000)
+  const tx=Transaction.from(Buffer.from(pending.wire,'base64'))
+  assert.equal(tx.instructions.length,1);assert(tx.verifySignatures())
+  const data=SystemInstruction.decodeTransfer(tx.instructions[0])
+  assert(data.toPubkey.equals(winner));assert.equal(data.lamports,3000000n)
+  cfg.status={paused:{}}
+  await assert.rejects(c.inspect(),/paused/)
+  cfg.status={active:{}};cfg.shareholders[1].address=winner
+  await assert.rejects(c.inspect(),/share mismatch/)
+  assert.equal(simulated,1)
+ }finally{global.fetch=original}
+})

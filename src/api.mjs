@@ -5,12 +5,15 @@ let checkedAt=0,found=false
 async function probe(){
   if(Date.now()-checkedAt>60000){
     found=false
-    for(const endpoint of ['https://solana-rpc.publicnode.com',PUBLIC_RPC]){
+    for(const endpoint of [PUBLIC_RPC,'https://solana.publicnode.com','https://solana-rpc.publicnode.com']){
     try{
       const resp=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getGenesisHash'}),signal:AbortSignal.timeout(5000)})
-      found=(await resp.json()).result===MAINNET
+      if(!resp.ok){console.warn('Read-only network check returned',new URL(endpoint).hostname,resp.status);continue}
+      const payload=await resp.json()
+      found=payload.result===MAINNET
+      if(!found)console.warn('Read-only network check failed',new URL(endpoint).hostname,payload.error?.code)
       if(found)break
-    }catch{found=false}
+    }catch(e){found=false;console.warn('Read-only network check failed',new URL(endpoint).hostname,e.name)}
     }
     checkedAt=Date.now()
   }
