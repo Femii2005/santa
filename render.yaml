@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: santa-solana
+    runtime: node
+    plan: '0.5c-512mb'
+    numInstances: 1
+    autoDeployTrigger: 'off'
+    buildCommand: npm ci --ignore-scripts --include=dev && npm test && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    disk:
+      name: santa-ledger
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.3
+      - key: DATA_DIR
+        value: /var/data
+      - key: BOT_SECRET
+        generateValue: true
+      - key: PAYOUTS
+        value: paused

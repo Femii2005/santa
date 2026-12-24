@@ -1,0 +1,35 @@
+{
+  "name": "santa-solana-giveaway",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "dev": "node dev.mjs",
+    "start": "node server.mjs",
+    "preflight": "node server.mjs --check"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource/jersey-10": "5.3.1",
+    "@noble/curves": "1.9.7",
+    "@pump-fun/pump-sdk": "4.3.2",
+    "@solana/spl-token": "0.4.14",
+    "@solana/web3.js": "1.98.4",
+    "bs58": "6.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "overrides": {
+    "toml": "5.0.1",
+    "jayson": {
+      "uuid": "11.1.1",
+      "stream-json": "3.9.1"
+    },
+    "bigint-buffer": "npm:@trufflesuite/bigint-buffer@1.1.10"
+  }
+}

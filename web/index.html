@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$SANTA · Santa’s Giveaway</title>
+<meta name="description" content="Check your $SANTA eligibility, follow five-minute SOL draws, and verify past winners on Solana.">
+<link rel="icon" href="/gift.svg" type="image/svg+xml">
+<link rel="preload" href="/jersey.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head>
+<body>
+<header><nav class="wrap">
+<a href="/" class="brand"><img width="36" height="36" src="/gift.svg" alt="">$SANTA</a>
+<div class="navlinks"><a href="#winners">Winners</a><button id="how">How it works</button>
+<span class="network"><svg width="20" height="17" viewBox="0 0 20 17" fill="none" aria-hidden="true"><path fill="#66efcd" d="M3 1h17l-3 4H0z"/><path fill="#78aaff" d="M0 7h17l3 4H3z"/><path fill="#b377ff" d="M3 13h17l-3 4H0z"/></svg> Solana<span> Mainnet</span></span></div>
+</nav></header>
+<main><section class="hero"><div class="scene"><canvas id="sky" aria-hidden="true"></canvas><canvas id="flakes" aria-hidden="true"></canvas></div>
+<div class="wrap intro">
+<div class="phase" id="phase">Awaiting launch</div>
+<h1>Santa’s<br><span>Giveaway</span></h1>
+<p>Hold <strong>100,000 $SANTA</strong> for a chance to win SOL every <strong>5 minutes.</strong></p>
+<button id="lookup" class="cta"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10l2 2 4-4"/></svg>Check eligibility</button>
+<a id="coin" target="_blank" rel="noopener" hidden>View on Pump.fun</a>
+</div></section>
+<div class="wrap dashboard">
+<section class="numbers" aria-label="Live giveaway statistics">
+<div><i data-pixel="sack"></i><span>Prize pool</span><b><em id="prize">0</em> <small>SOL</small></b></div>
+<div><i data-pixel="clock"></i><span>Next draw</span><b id="timer">--:--</b></div>
+<div><i data-pixel="users"></i><span>Eligible wallets</span><b id="count">—</b></div>
+<div><i data-pixel="present"></i><span>Total gifted</span><b><em id="total">0</em> <small>SOL</small></b></div>
+</section>
+<section class="history" id="winners"><div class="sectiontitle"><h2>Recent winners</h2><button id="all" hidden>View all</button></div>
+<div id="list"><div class="empty"><i data-pixel="mail"></i><div><h3>No winners yet</h3><p>The first winner will appear here after a confirmed payout.</p></div></div></div>
+</section>
+<footer><span>Powered by Pump.fun creator fees</span><button id="details">Draw details</button></footer>
+</div></main>
+<dialog id="modal" aria-labelledby="modalTitle"><button class="close" aria-label="Close">×</button>
+<h2 id="modalTitle"></h2><section id="modalBody"></section></dialog>
+</body></html>
