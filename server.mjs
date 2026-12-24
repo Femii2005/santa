@@ -2,17 +2,17 @@ import {createServer} from 'node:http'
 import {mkdirSync} from 'node:fs'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
-import {chain} from './src/chain.mjs'
+import {configuredChain} from './src/chain.mjs'
 import {wallet} from './src/core.mjs'
 import {ledger,createEngine} from './src/engine.mjs'
 import {handler} from './src/api.mjs'
-import {CREATOR,PUBLIC_RPC,RESERVE} from './src/config.mjs'
+import {CREATOR,RESERVE} from './src/config.mjs'
 import {assets} from './dist/assets.mjs'
 const env=process.env, check=process.argv.includes('--check')
 const mint=env.SANTA_MINT||null, signer=wallet(env.BOT_SECRET),bot=signer?.publicKey.toBase58()??null
 const rules=env.RULES_URL||null,live=!check&&env.PAYOUTS==='enabled'
 if(rules)assert(new URL(rules).protocol==='https:')
-const rpc=chain(env.SOLANA_RPC_URL||PUBLIC_RPC,mint,signer)
+const rpc=configuredChain(env,mint,signer)
 if(check){
   await rpc.mainnet()
   console.log('Solana mainnet verified. Creator',CREATOR,'Bot',bot??'not generated')
@@ -25,7 +25,7 @@ if(check){
   process.exit(0)
 }
 if(live){
-  assert(mint && bot && rules && env.DATA_DIR && env.SOLANA_RPC_URL && env.EXPECTED_BOT===bot && bot!==CREATOR,
+  assert(mint && bot && rules && env.DATA_DIR && (env.HELIUS_API_KEY||env.SOLANA_RPC_URL) && env.EXPECTED_BOT===bot && bot!==CREATOR,
     'Set the mint, pinned bot, rules URL, persistent disk, and mainnet RPC before enabling.')
   await rpc.inspect()
   assert(await rpc.balance()>=RESERVE-1000000,'Fund the bot fee reserve first')

@@ -3,9 +3,28 @@ import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {Keypair,PublicKey,SystemInstruction,Transaction} from '@solana/web3.js'
 import {TOKEN_2022_PROGRAM_ID} from '@solana/spl-token'
-import {chain} from '../src/chain.mjs'
+import {chain,configuredChain} from '../src/chain.mjs'
 import {MAINNET,CREATOR,RESERVE} from '../src/config.mjs'
 const {PUMP_SDK,PUMP_FEE_PROGRAM_ID,PUMP_PROGRAM_ID,feeSharingConfigPda}=createRequire(import.meta.url)('@pump-fun/pump-sdk')
+test('Helius key only goes to the mainnet header, with redirects disabled', async()=>{
+ const original=global.fetch
+ const key='test-only-santa'
+ try{
+  global.fetch=async(url,options)=>{
+   assert.equal(String(url),'https://mainnet.helius-rpc.com/')
+   assert.equal(new Headers(options.headers).get('x-api-key'),key)
+   assert.equal(options.redirect,'error')
+   assert(!options.body.includes(key))
+   return Response.json({jsonrpc:'2.0',id:JSON.parse(options.body).id,result:MAINNET})
+  }
+  await configuredChain({HELIUS_API_KEY:key}).mainnet()
+ }finally{global.fetch=original}
+})
+test('Helius setup rejects conflicting providers, pasted URLs, and wrong hosts',()=>{
+ assert.throws(()=>configuredChain({HELIUS_API_KEY:'test',SOLANA_RPC_URL:'https://example.invalid/'}))
+ assert.throws(()=>configuredChain({HELIUS_API_KEY:'https://example.invalid/'}))
+ assert.throws(()=>chain('https://example.invalid/',null,null,'test'))
+})
 test('SDK decodes a Token-2022 holder snapshot, checks Pump distribution and simulates one exact transfer without broadcasting',async()=>{
  const original=global.fetch
  const bot=Keypair.generate(),mint=Keypair.generate().publicKey,winner=Keypair.generate().publicKey

@@ -1,15 +1,27 @@
 import {Connection, PublicKey, Transaction, VersionedTransaction, SystemProgram} from '@solana/web3.js'
 import {TOKEN_PROGRAM_ID,TOKEN_2022_PROGRAM_ID,NATIVE_MINT,unpackMint} from '@solana/spl-token'
 import {createRequire} from 'node:module'
-import {MAINNET,CREATOR,RESERVE} from './config.mjs'
+import {MAINNET,CREATOR,PUBLIC_RPC} from './config.mjs'
 import {holders,checkShares,pot} from './core.mjs'
 import bs58 from 'bs58'
 import assert from 'node:assert/strict'
 const pump=createRequire(import.meta.url)('@pump-fun/pump-sdk')
 const {PUMP_SDK,OnlinePumpSdk,bondingCurvePda,feeSharingConfigPda,PUMP_PROGRAM_ID,PUMP_FEE_PROGRAM_ID,PUMP_AMM_PROGRAM_ID}=pump
-export function chain(endpoint,mintString,signer){
+const HELIUS_MAINNET='https://mainnet.helius-rpc.com/'
+export function configuredChain(env,mint,signer){
+  const key=env.HELIUS_API_KEY
+  if(key){
+    assert(!env.SOLANA_RPC_URL,'Configure only one of HELIUS_API_KEY and SOLANA_RPC_URL')
+    assert(/^[A-Za-z0-9._-]+$/.test(key),'HELIUS_API_KEY should contain only the key')
+    return chain(HELIUS_MAINNET,mint,signer,key)
+  }
+  return chain(env.SOLANA_RPC_URL||PUBLIC_RPC,mint,signer)
+}
+export function chain(endpoint,mintString,signer,heliusKey){
+  if(heliusKey)assert(endpoint===HELIUS_MAINNET,'Helius keys must only be sent to Helius mainnet')
   if(new URL(endpoint).protocol!=='https:') throw Error('HTTPS RPC required')
   const rpc=new Connection(endpoint,{commitment:'finalized',disableRetryOnRateLimit:true,
+    httpHeaders:heliusKey?{'X-Api-Key':heliusKey}:undefined,
     fetch:(url,opts)=>fetch(url,{...opts,signal:AbortSignal.timeout(30000),redirect:'error'})})
   const sdk=new OnlinePumpSdk(rpc)
   const mint=mintString?new PublicKey(mintString):null
