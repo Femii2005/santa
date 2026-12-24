@@ -1,6 +1,7 @@
 import {build} from 'esbuild'
 import {readFile,writeFile,mkdir,copyFile} from 'node:fs/promises'
 const assets={}
+assets['/rules']={type:'text/html; charset=utf-8',body:await readFile('web/rules.html','utf8')}
 for(const [file,type] of [['index.html','text/html; charset=utf-8'],['style.css','text/css'],['gift.svg','image/svg+xml']]){
  assets[file==='index.html'?'/':'/'+file]={type,body:await readFile('web/'+file,'utf8')}
 }

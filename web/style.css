@@ -97,3 +97,11 @@ footer{font-size:.8rem;margin-top:18px}dialog{padding:24px}
 @media(max-width:380px){.network{display:none}.numbers>div{padding:14px 10px;gap:0 7px}.numbers i{width:25px}.numbers span{font-size:.8rem}}
 @media(prefers-reduced-motion:reduce){.cta{transition:none}}
 i img{image-rendering:pixelated}
+.rulesNav{padding:14px 0;gap:12px}
+.rulebook{width:min(88%,720px);margin:clamp(28px,6vw,72px) auto 80px;color:#dce7ff;line-height:1.65}
+.rulebook h1{font-size:clamp(3.9rem,11vw,6.4rem);line-height:.95;text-align:left}
+.rulebook h2{color:#fff3dc;font-size:clamp(2rem,6vw,2.7rem);margin:34px 0 12px;border-top:1px solid var(--edge);padding-top:24px}
+.rulebook p+p{margin-top:14px}
+.rulebook a{color:#ffdb85;text-decoration:underline;text-underline-offset:3px}
+.rulebook a:hover{color:white}
+.rulebook .mintText{display:block;overflow-wrap:anywhere;font: .94rem/1.6 monospace;margin:4px 0 16px}

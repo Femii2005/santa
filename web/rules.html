@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draw rules · Santa’s Giveaway</title>
+<link rel="icon" href="/gift.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><nav class="wrap rulesNav" aria-label="Santa">
+<a href="/" class="brand"><img width="36" height="36" src="/gift.svg" alt="">$SANTA</a>
+<a href="/">Dashboard</a>
+</nav></header>
+<main class="rulebook">
+<h1>Draw rules</h1>
+<p>Check the <a href="/">dashboard</a> for the current status. When draws are paused, the bot can still check balances, but it does not start new draws or send prizes.</p>
+
+<h2>Which wallets count?</h2>
+<p>The bot takes a snapshot of finalized Solana balances. Each qualifying wallet with at least <strong>100,000 $SANTA</strong> at the snapshot gets one entry. Holding more in that wallet does not increase its chances.</p>
+<p>Official Solana mint</p>
+<a class="mintText" href="https://solscan.io/token/7RKVxekuHDWZoSm2QwXZGTtY5VD5Dpo2VQ2XLxTTpump">7RKVxekuHDWZoSm2QwXZGTtY5VD5Dpo2VQ2XLxTTpump</a>
+<p>The bot adds balances across token accounts owned by the same wallet, including frozen accounts. It excludes the zero address and off-curve program addresses. Separate wallets can qualify even if one person controls them. Team and custodial wallets can qualify. If an exchange holds your tokens, its wallet may receive a prize.</p>
+<p>The balance check cannot verify identity, age or location. Appearing in a snapshot does not establish legal eligibility. Local restrictions may apply.</p>
+
+<h2>How does Santa pick a wallet?</h2>
+<p>While active, the bot aims to start a draw every <strong>five minutes</strong> on the UTC clock. It records a sorted wallet list and a target Solana slot 40 slots beyond the latest processed slot. It uses the first finalized block at or after the target to select one wallet.</p>
+<p>The result depends on the recorded list, round, mint, snapshot slot and future block data. You can reproduce the result with the <a href="https://github.com/Femii2005/santa/blob/2c15a717f8cf5c9348c2055f4fc60645e7efdafb/src/core.mjs">selection code</a>. The operator and its data provider supply the snapshot. The list is not committed on-chain before selection.</p>
+
+<h2>How much SOL is available?</h2>
+<p>Pump.fun distributes <strong>80% of creator fees</strong> to the <a href="https://solscan.io/account/Doa2KKKEJdmRSky7ianz8uikscvr1Hk4yszvUzwaeMnY">prize wallet</a> and <strong>20%</strong> to the <a href="https://solscan.io/account/EA5mrkRcMcxs5gsPuGQFsym9C8dW697odyhmRj2PGThB">dev wallet</a>. Check the <a href="https://solscan.io/account/BhfBPzwumZ2LJB5RHuuoX8pX11aTcZG5THGEPRdYMsL2">fee split on Solana</a>.</p>
+<p>The bot calculates the prize from its available SOL balance after any fee collection, setting aside 0.01 SOL for network costs and account rent. Direct deposits above that reserve count toward the prize. The dashboard excludes unclaimed fees. The amount can change before selection.</p>
+<p>If nobody qualifies or less than 0.001 SOL is available above the reserve, the balance carries over. Missed rounds are skipped. The bot can delay or stop a draw for failed checks, uncertain transaction results or selection of the bot’s own address. No prize is guaranteed. Trading costs money and tokens can lose their entire value.</p>
+
+<h2>How do I receive a prize?</h2>
+<p>Santa sends SOL directly to the selected wallet. <strong>Never send a payment, connect a wallet, sign a claim or share a recovery phrase to receive a prize.</strong> Finalization can take longer than one round.</p>
+<p>For a completed draw, open <a href="/#winners">Recent winners</a> to see the receipt and draw proof. For questions, contact <a href="https://x.com/SantaGiveonSOL">@SantaGiveonSOL</a> with the public transaction signature or draw number.</p>
+</main>
+</body>
+</html>

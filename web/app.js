@@ -133,7 +133,7 @@ $('#how').onclick=()=>{
  item('One wallet wins','A future finalized Solana block determines the winner from the recorded list. The draw uses the balances at the snapshot. Holding more tokens gives the same wallet one entry.')
  item('SOL arrives directly','Pump.fun splits creator fees between the prize wallet (80%) and the wallet that launched $SANTA (20%). Santa sends the available prize balance to the winner. No claim link or payment is needed.')
  element('p','If no wallet qualifies or the pool is too small, funds roll over. Tokens can lose value and prizes are never guaranteed.',body)
- if(state?.rules?.startsWith('https://'))link('Official rules',state.rules,body)
+ link('Draw rules',state?.rules?.startsWith('https://')?state.rules:'/rules',body)
 }
 $('#details').onclick=()=>{
  open('Draw details')
