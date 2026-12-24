@@ -19,7 +19,8 @@ async function probe(){
   }
   return {...initialState(),mainnet:found}
 }
-export function handler(assets,engine=null){
+export function handler(assets,engine=null,handle=''){
+  const xHandle=handle.trim().match(/^@?([A-Za-z0-9_]{1,15})$/)?.[1]??null
   return async (request,env={})=>{
     const {pathname:p}=new URL(request.url)
     if(request.method!=='GET'&&request.method!=='HEAD')return json({error:'Read only'},405)
@@ -37,7 +38,7 @@ export function handler(assets,engine=null){
     if(engine){
       if(key)return json(engine.check(key))
       if(id){const proof=engine.proof(Number(id));return proof?json(proof):json({error:'Draw not found'},404)}
-      return json(engine.state())
+      return json({...engine.state(),xHandle})
     }
     if(env.SANTA_ORIGIN){
       const origin=new URL(env.SANTA_ORIGIN)

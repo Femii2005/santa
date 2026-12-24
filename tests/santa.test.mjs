@@ -129,6 +129,14 @@ test('paused mode never pays, published API is read-only',async()=>{
  const reply=await get(new Request('https://example.com/api/wallet/'+who.toBase58()))
  assert.equal((await reply.json()).eligible,true)
 })
+test('official X account accepts a handle only, independently of the token mint',async()=>{
+ const request=new Request('https://example.com/api/state')
+ const engine={state:()=>({mint:id.mint})}
+ for(const [value,expected] of [[undefined,null],['@Santa_Test','Santa_Test'],['Santa_Test','Santa_Test'],['bad/path',null],['https://bad.example',null]]){
+   const data=await (await handler({},engine,value)(request)).json()
+   assert.deepEqual(data,{mint:id.mint,xHandle:expected})
+ }
+})
 test('mainnet guard refuses a different genesis hash',async()=>{
  const original=global.fetch
  try{

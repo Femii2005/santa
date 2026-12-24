@@ -60,6 +60,41 @@ function entries(){
    link('Draw proof','/api/draw/'+item.round,row)
  }
 }
+let publicMint=null,noticeTimer
+function officialLinks({mint,xHandle}){
+ const account=$('#social'),address=$('#mint'),coin=$('#coin')
+ const handle=typeof xHandle==='string' && /^[A-Za-z0-9_]{1,15}$/.test(xHandle)?xHandle:null
+ account.textContent=handle?'@'+handle:'Coming soon'
+ if(handle)account.href='https://x.com/'+handle
+ else account.removeAttribute('href')
+ publicMint=typeof mint==='string' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint) && bs58.decode(mint).length===32?mint:null
+ address.textContent=publicMint?short(publicMint):'Coming soon'
+ address.title=publicMint||''
+ coin.hidden=$('#copyMint').hidden=!publicMint
+ if(publicMint){
+   address.href='https://solscan.io/token/'+publicMint
+   coin.href='https://pump.fun/coin/'+publicMint
+ }else{
+   address.removeAttribute('href')
+   coin.removeAttribute('href')
+ }
+}
+$('#copyMint').onclick=async()=>{
+ const mint=publicMint
+ if(!mint)return
+ try{
+   await navigator.clipboard.writeText(mint)
+   $('#copyNotice').textContent='Copied!'
+   clearTimeout(noticeTimer)
+   noticeTimer=setTimeout(()=>$('#copyNotice').textContent='',1800)
+ }catch{
+   open('Contract address')
+   const field=element('input','',body)
+   field.readOnly=true;field.value=mint;field.setAttribute('aria-label','Contract address')
+   field.focus();field.select()
+   item('Copy manually','Copy the full address selected above.')
+ }
+}
 async function refresh(){
  try{
    const result=await fetch('/api/state',{signal:AbortSignal.timeout(12000)})
@@ -73,7 +108,7 @@ async function refresh(){
      el.title=sol(value)+' SOL'
    }
    $('#count').textContent=state.eligible?.toLocaleString()??'—'
-   if(state.mint){$('#coin').href='https://pump.fun/coin/'+state.mint;$('#coin').hidden=false}
+   officialLinks(state)
    entries();tick()
  }catch{$('#phase').textContent='Server unavailable';if(state)state.next=null;tick()}
 }

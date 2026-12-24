@@ -36,7 +36,7 @@ const dir=resolve(env.DATA_DIR||'./.data')
 mkdirSync(dir,{recursive:true,mode:0o700})
 const db=ledger(resolve(dir,'santa.sqlite'),{bot,mint,dev:live?dev:null})
 const engine=createEngine({db,rpc,bot,mint,dev,live,rules})
-const serve=handler(assets,engine)
+const serve=handler(assets,engine,env.X_HANDLE)
 const server=createServer(async(req,res)=>{
   try{
     const response=await serve(new Request('http://localhost'+req.url,{method:req.method}))

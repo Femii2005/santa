@@ -13,6 +13,10 @@ One Node 24 service serves the site, checks Pump.fun fee sharing on Solana mainn
 7. Resolve legal eligibility and publish applicable rules before enabling. Holding a tradable token to enter a random prize draw can trigger gambling, lottery, promotion, age, tax, and jurisdiction restrictions. Wallet-only filtering does not check geography, age or unique people. If limits are needed, implement them before launch. Set RULES_URL to the reviewed HTTPS rules.
 8. After explicit launch approval, set PAYOUTS to `enabled` in Render and deploy. Monitor the first real draw and both receipts. Setting PAYOUTS back to `paused` and restarting stops new broadcasts. Already sent transactions may still settle. Recheck Render settings after every Blueprint sync. The blueprint defaults to paused.
 
+## Public links
+
+Set `X_HANDLE` in Render to the official X username with or without @. The contract address, copy button and Pump.fun link use the same `SANTA_MINT` as the holder check. The header shows “Coming soon” for each missing value. Neither field enables payouts.
+
 ## Draw protocol
 
 * The service targets UTC five-minute boundaries. A late start skips missed rounds. Finalized balances are captured in one RPC response. Aggregate by owner using raw integers and mint decimals. At least 100,000 tokens across accounts grants an on-curve wallet one entry. The zero address and off-curve program accounts are excluded. Custodial on-curve wallets, team wallets and multiple wallets controlled by one person can qualify. A frozen balance counts. An incomplete supply reconciliation aborts the scan. Complex mints with withheld fees may fail this check.
