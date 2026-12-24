@@ -61,17 +61,21 @@ function entries(){
  }
 }
 let publicMint=null,noticeTimer
-function officialLinks({mint,xHandle}){
+function officialLinks({mint,xHandle,status}){
  const account=$('#social'),address=$('#mint'),coin=$('#coin')
  const handle=typeof xHandle==='string' && /^[A-Za-z0-9_]{1,15}$/.test(xHandle)?xHandle:null
  account.textContent=handle?'@'+handle:'Coming soon'
  if(handle)account.href='https://x.com/'+handle
  else account.removeAttribute('href')
- publicMint=typeof mint==='string' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint) && bs58.decode(mint).length===32?mint:null
+ // The announced address is display-only. Only the server can signal a launch.
+ const configured=!!mint && status!=='prelaunch'
+ const display=configured?mint:address.dataset.announcedMint
+ publicMint=typeof display==='string' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(display) && bs58.decode(display).length===32?display:null
  address.textContent=publicMint?short(publicMint):'Coming soon'
  address.title=publicMint||''
- coin.hidden=$('#copyMint').hidden=!publicMint
- if(publicMint){
+ $('#copyMint').hidden=!publicMint
+ coin.hidden=!configured||!publicMint
+ if(!coin.hidden){
    address.href='https://solscan.io/token/'+publicMint
    coin.href='https://pump.fun/coin/'+publicMint
  }else{
@@ -79,6 +83,7 @@ function officialLinks({mint,xHandle}){
    coin.removeAttribute('href')
  }
 }
+officialLinks({status:'prelaunch'})
 $('#copyMint').onclick=async()=>{
  const mint=publicMint
  if(!mint)return
@@ -136,7 +141,11 @@ $('#details').onclick=()=>{
  for(const [t,key] of [['Token mint','mint'],['Prize wallet · 80%','bot'],['Dev wallet · 20%','creator']]){
    element('h3',t,body)
    const addr=state?.[key]
-   if(addr)link(addr,'https://solscan.io/account/'+addr,body);else element('p','Pending setup',body)
+   if(key==='mint' && publicMint && $('#coin').hidden){
+     element('p',publicMint,body).className='announced'
+     element('p','Prelaunch address · Token not live yet',body)
+   }else if(addr)link(addr,'https://solscan.io/account/'+addr,body)
+   else element('p','Pending setup',body)
  }
  item('Available prize','The bot keeps 0.01 SOL for fees and rent. Prizes below 0.001 SOL roll over. The pool shows funds received, excluding unclaimed fees.')
  if(state?.draw)link('Current draw snapshot','/api/draw/'+state.draw.round,body)

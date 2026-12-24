@@ -15,7 +15,7 @@ One Node 24 service serves the site, checks Pump.fun fee sharing on Solana mainn
 
 ## Public links
 
-Set `X_HANDLE` in Render to the official X username with or without @. The contract address, copy button and Pump.fun link use the same `SANTA_MINT` as the holder check. The header shows “Coming soon” for each missing value. Neither field enables payouts.
+Set `X_HANDLE` in Render to the official X username with or without @. Before launch, the header and copy button use the public address in `data-announced-mint` in web/index.html. This does not set the bot mint, initiate scans or enable payouts. Keep `SANTA_MINT` unset until launch. Once configured, it supplies the contract address, Solscan and Pump.fun links, and holder checks.
 
 ## Draw protocol
 
